@@ -26,18 +26,22 @@ UIColor* chatReceiverBubbleTextColor;
 
 #pragma mark - Load chat with subscription id
 - (void)loadChat {
-    BOOL isSubscriptionChanged = [CleverPush getSubscriptionChanged];
-    if (isSubscriptionChanged) {
-        [CleverPush setSubscriptionChanged:false];
-        [self clearWKWebViewCache];
-    }
-
     NSString* subscriptionId;
     if ([CleverPush isSubscribed]) {
         subscriptionId = [CleverPush getSubscriptionId];
     } else {
         subscriptionId = @"preview";
     }
+
+    BOOL isSubscriptionChanged = [CleverPush getSubscriptionChanged];
+    if (isSubscriptionChanged) {
+        [CleverPush setSubscriptionChanged:false];
+        [self clearWKWebViewCacheWithCompletion:^{
+            [self loadChatWithSubscriptionId:subscriptionId];
+        }];
+        return;
+    }
+
     [self loadChatWithSubscriptionId:subscriptionId];
 }
 
@@ -256,7 +260,16 @@ UIColor* chatReceiverBubbleTextColor;
 }
 
 - (void)clearWKWebViewCache {
+    [self clearWKWebViewCacheWithCompletion:nil];
+}
+
+- (void)clearWKWebViewCacheWithCompletion:(void (^)(void))completion {
     dispatch_async(dispatch_get_main_queue(), ^{
+        void (^finish)(void) = ^{
+            if (completion) {
+                completion();
+            }
+        };
         NSSet *websiteDataTypes = [self websiteDataTypesToClear];
         WKWebsiteDataStore *dataStore = [WKWebsiteDataStore defaultDataStore];
         [dataStore fetchDataRecordsOfTypes:websiteDataTypes completionHandler:^(NSArray<WKWebsiteDataRecord *> *records) {
@@ -267,9 +280,12 @@ UIColor* chatReceiverBubbleTextColor;
                 }
             }
             if (recordsToRemove.count == 0) {
+                finish();
                 return;
             }
-            [dataStore removeDataOfTypes:websiteDataTypes forDataRecords:recordsToRemove completionHandler:^{}];
+            [dataStore removeDataOfTypes:websiteDataTypes forDataRecords:recordsToRemove completionHandler:^{
+                finish();
+            }];
         }];
     });
 }
