@@ -27,8 +27,7 @@ UIColor* chatReceiverBubbleTextColor;
 #pragma mark - Load chat with subscription id
 - (void)loadChat {
     BOOL isSubscriptionChanged = [CleverPush getSubscriptionChanged];
-    BOOL isSubscribed = [CleverPush isSubscribed];
-    if (isSubscriptionChanged || !isSubscribed) {
+    if (isSubscriptionChanged) {
         [CleverPush setSubscriptionChanged:false];
         [self clearWKWebViewCache];
     }
@@ -240,19 +239,38 @@ UIColor* chatReceiverBubbleTextColor;
 }
 
 #pragma mark - Clear webview cache memory
+- (BOOL)isCleverPushWebsiteDataRecord:(WKWebsiteDataRecord *)record {
+    NSString *displayName = record.displayName.lowercaseString;
+    if (displayName.length == 0) {
+        return NO;
+    }
+    return [displayName isEqualToString:@"cleverpush.com"] || [displayName hasSuffix:@".cleverpush.com"];
+}
+
+- (NSSet *)websiteDataTypesToClear {
+    NSSet *commonDataTypes = [NSSet setWithArray:@[WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeOfflineWebApplicationCache, WKWebsiteDataTypeMemoryCache, WKWebsiteDataTypeLocalStorage, WKWebsiteDataTypeCookies, WKWebsiteDataTypeSessionStorage, WKWebsiteDataTypeIndexedDBDatabases, WKWebsiteDataTypeWebSQLDatabases]];
+    if (@available(iOS 11.3, *)) {
+        return [commonDataTypes setByAddingObjectsFromArray:@[WKWebsiteDataTypeFetchCache, WKWebsiteDataTypeServiceWorkerRegistrations]];
+    }
+    return commonDataTypes;
+}
+
 - (void)clearWKWebViewCache {
     dispatch_async(dispatch_get_main_queue(), ^{
-        NSDate *dateFrom = [NSDate dateWithTimeIntervalSince1970:0];
-        NSSet *commonDataTypes = [NSSet setWithArray:@[WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeOfflineWebApplicationCache, WKWebsiteDataTypeMemoryCache, WKWebsiteDataTypeLocalStorage, WKWebsiteDataTypeCookies, WKWebsiteDataTypeSessionStorage, WKWebsiteDataTypeIndexedDBDatabases, WKWebsiteDataTypeWebSQLDatabases]];
-        NSSet *websiteDataTypes;
-
-        if (@available(iOS 11.3, *)) {
-            websiteDataTypes = [commonDataTypes setByAddingObjectsFromArray:@[WKWebsiteDataTypeFetchCache, WKWebsiteDataTypeServiceWorkerRegistrations]];
-        } else {
-            websiteDataTypes = commonDataTypes;
-        }
-
-        [[WKWebsiteDataStore defaultDataStore] removeDataOfTypes:websiteDataTypes modifiedSince:dateFrom completionHandler:^{}];
+        NSSet *websiteDataTypes = [self websiteDataTypesToClear];
+        WKWebsiteDataStore *dataStore = [WKWebsiteDataStore defaultDataStore];
+        [dataStore fetchDataRecordsOfTypes:websiteDataTypes completionHandler:^(NSArray<WKWebsiteDataRecord *> *records) {
+            NSMutableArray<WKWebsiteDataRecord *> *recordsToRemove = [NSMutableArray array];
+            for (WKWebsiteDataRecord *record in records) {
+                if ([self isCleverPushWebsiteDataRecord:record]) {
+                    [recordsToRemove addObject:record];
+                }
+            }
+            if (recordsToRemove.count == 0) {
+                return;
+            }
+            [dataStore removeDataOfTypes:websiteDataTypes forDataRecords:recordsToRemove completionHandler:^{}];
+        }];
     });
 }
 
