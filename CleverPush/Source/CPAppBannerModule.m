@@ -70,6 +70,10 @@ static CPAppBannerModuleInstance* singletonInstance = nil;
     [self.moduleInstance startup];
 }
 
++ (void)evaluateDeepLinkBanners {
+    [self.moduleInstance evaluateDeepLinkBanners];
+}
+
 #pragma mark - Resets the initialization, e.g. when channel ID has been changed
 + (void)resetInitialization {
     [self.moduleInstance resetInitialization];

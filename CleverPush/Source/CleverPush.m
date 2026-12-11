@@ -940,6 +940,14 @@ static CPNotificationHandlerBlock notificationHandler = nil;
     [self.CPSharedInstance captureDeepLinkURL:url];
 }
 
++ (void)handleDeepLink:(NSURL * _Nullable)url {
+    [self.CPSharedInstance handleDeepLink:url];
+}
+
++ (void)handleDeepLinkURLString:(NSString * _Nullable)urlString {
+    [self.CPSharedInstance handleDeepLinkURLString:urlString];
+}
+
 + (void)setLogListener:(CPLogListener _Nullable)listener {
     [self.CPSharedInstance setLogListener:listener];
 }

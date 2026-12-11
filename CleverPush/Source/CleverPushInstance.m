@@ -2335,9 +2335,6 @@ static id isNil(id object) {
                                     [[notification objectForKey:@"autoHandleDeepLink"] boolValue];
 
     BOOL hasValidDeepLink = hasValidUrl && shouldAutoHandleDeepLink;
-    if (hasValidDeepLink) {
-        [CPAppBannerModuleInstance updateBannersForDeepLinkWithURL:[NSURL URLWithString:[notification objectForKey:@"url"]]];
-    }
 
     if (notification != nil && [notification objectForKey:@"appBanner"] != nil && ![[notification objectForKey:@"appBanner"] isKindOfClass:[NSNull class]] && ![[notification objectForKey:@"appBanner"] isEqualToString:@""]) {
         if ([notification objectForKey:@"voucherCode"] != nil && ![[notification objectForKey:@"voucherCode"] isKindOfClass:[NSNull class]] && ![[notification objectForKey:@"voucherCode"] isEqualToString:@""]) {
@@ -5218,6 +5215,14 @@ static id isNil(id object) {
 
 - (void)captureDeepLinkURL:(NSURL * _Nullable)url {
     [CPDeepLinkTracker captureFromURL:url requireAllowlist:YES];
+}
+
+- (void)handleDeepLink:(NSURL * _Nullable)url {
+    [CPDeepLinkTracker handleDeepLinkURLString:url.absoluteString];
+}
+
+- (void)handleDeepLinkURLString:(NSString * _Nullable)urlString {
+    [CPDeepLinkTracker handleDeepLinkURLString:urlString];
 }
 
 #pragma mark - Handle the style of the topViewController (the presented app banner controller).

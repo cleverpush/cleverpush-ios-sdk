@@ -15,6 +15,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (void)captureFromConnectionOptions:(UISceneConnectionOptions * _Nullable)connectionOptions API_AVAILABLE(ios(13.0));
 + (void)captureFromOpenURLContexts:(NSSet<UIOpenURLContext *> * _Nullable)URLContexts API_AVAILABLE(ios(13.0));
 + (void)storeDeepLinkURLString:(NSString * _Nullable)urlString;
++ (void)handleDeepLinkURLString:(NSString * _Nullable)urlString;
 + (void)addAttributionToEventData:(NSMutableDictionary *)dataDic;
 + (BOOL)isTrackableDeepLinkURLString:(NSString * _Nullable)urlString;
 + (NSString * _Nullable)normalizeDeepLinkURLString:(NSString * _Nullable)urlString;

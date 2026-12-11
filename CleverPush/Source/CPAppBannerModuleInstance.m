@@ -172,6 +172,43 @@ int appBannerPerDayValue = 0;
                                                        object:nil];
 }
 
+- (BOOL)bannerHasDeepLinkCondition:(CPAppBanner *)banner {
+    if (banner.triggerType != CPAppBannerTriggerTypeConditions) {
+        return NO;
+    }
+    for (CPAppBannerTrigger *trigger in banner.triggers) {
+        for (CPAppBannerTriggerCondition *condition in trigger.conditions) {
+            if (condition.type == CPAppBannerTriggerConditionTypeDeepLink) {
+                return YES;
+            }
+        }
+    }
+    return NO;
+}
+
+- (void)evaluateDeepLinkBanners {
+    NSMutableArray *previousIds = [NSMutableArray array];
+    for (CPAppBanner *banner in [self getActiveBanners]) {
+        if (![CPUtils isNullOrEmpty:banner.id]) {
+            [previousIds addObject:banner.id];
+        }
+    }
+
+    [self createBanners:banners];
+
+    NSMutableArray<CPAppBanner*> *activeCopy = [[self getActiveBanners] mutableCopy];
+    for (CPAppBanner *banner in activeCopy) {
+        if ([previousIds containsObject:banner.id]) {
+            continue;
+        }
+        if (![self bannerHasDeepLinkCondition:banner]) {
+            continue;
+        }
+        NSTimeInterval delay = [self calculateDelayForBanner:banner];
+        [self scheduleBannerDisplay:banner withDelaySeconds:delay];
+    }
+}
+
 #pragma mark - Release memories of currentAppBanner
 - (void)dealloc {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
@@ -1247,15 +1284,36 @@ int appBannerPerDayValue = 0;
 
     for (NSString *urlString in urls) {
         if (![CPUtils isNullOrEmpty:urlString] && ![CPUtils isNullOrEmpty:condition.deepLinkUrl]) {
-            NSString *trimmedUrlString = [urlString stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-            NSString *trimmedDeepLinkUrl = [condition.deepLinkUrl stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+            NSString *trimmedUrlString = [self normalizedDeepLinkUrl:urlString];
+            NSString *trimmedDeepLinkUrl = [self normalizedDeepLinkUrl:condition.deepLinkUrl];
 
             if ([trimmedUrlString caseInsensitiveCompare:trimmedDeepLinkUrl] == NSOrderedSame) {
+                return YES;
+            }
+
+            NSString *prefix = [[trimmedDeepLinkUrl lowercaseString] stringByAppendingString:@"/"];
+            if (prefix.length > 1 && [[trimmedUrlString lowercaseString] hasPrefix:prefix]) {
                 return YES;
             }
         }
     }
     return NO;
+}
+
+- (NSString *)normalizedDeepLinkUrl:(NSString *)urlString {
+    NSString *result = [urlString stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    NSRange queryRange = [result rangeOfString:@"?"];
+    if (queryRange.location != NSNotFound) {
+        result = [result substringToIndex:queryRange.location];
+    }
+    NSRange fragmentRange = [result rangeOfString:@"#"];
+    if (fragmentRange.location != NSNotFound) {
+        result = [result substringToIndex:fragmentRange.location];
+    }
+    while ([result hasSuffix:@"/"]) {
+        result = [result substringToIndex:result.length - 1];
+    }
+    return result;
 }
 
 - (BOOL)checkDaysSinceInstallationTriggerCondition:(CPAppBannerTriggerCondition *)condition {
@@ -2214,7 +2272,7 @@ int appBannerPerDayValue = 0;
         existingArray = [[NSMutableArray alloc] init];
     }
 
-    NSString *urlString = [NSString stringWithFormat:@"%@",[CPUtils removeQueryParametersFromURL:url]];
+    NSString *urlString = url.absoluteString;
     BOOL urlExists = NO;
 
     for (NSString *existingURL in existingArray) {
