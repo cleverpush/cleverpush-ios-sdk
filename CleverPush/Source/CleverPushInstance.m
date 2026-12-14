@@ -109,6 +109,7 @@ static BOOL ignoreDisabledNotificationPermission = NO;
 static BOOL autoRequestNotificationPermission = YES;
 static BOOL isProvisionalNotificationAuthorizationEnabled = NO;
 static BOOL keepTargetingDataOnUnsubscribe = NO;
+static BOOL excludeTopicsAndTagsFromSync = NO;
 static BOOL hasCalledSubscribe = NO;
 static BOOL isSessionStartCalled = NO;
 static BOOL confirmAlertShown = NO;
@@ -1963,25 +1964,27 @@ static id isNil(id object) {
           [dataDic setObject:[[[UIDevice currentDevice] identifierForVendor] UUIDString] forKey:@"deviceId"];
         }
 
-    NSArray* topics = [self getSubscriptionTopics];
-    if (topics != nil && [topics count] >= 0) {
-        [dataDic setObject:topics forKey:@"topics"];
-        NSInteger topicsVersion = [userDefaults integerForKey:CLEVERPUSH_SUBSCRIPTION_TOPICS_VERSION_KEY];
-        if (topicsVersion) {
-            [dataDic setObject:[NSNumber numberWithInteger:topicsVersion] forKey:@"topicsVersion"];
-        } else {
-            [dataDic setObject:@"1" forKey:@"topicsVersion"];
+    if (!excludeTopicsAndTagsFromSync) {
+        NSArray* topics = [self getSubscriptionTopics];
+        if (topics != nil && [topics count] >= 0) {
+            [dataDic setObject:topics forKey:@"topics"];
+            NSInteger topicsVersion = [userDefaults integerForKey:CLEVERPUSH_SUBSCRIPTION_TOPICS_VERSION_KEY];
+            if (topicsVersion) {
+                [dataDic setObject:[NSNumber numberWithInteger:topicsVersion] forKey:@"topicsVersion"];
+            } else {
+                [dataDic setObject:@"1" forKey:@"topicsVersion"];
+            }
+        }
+
+        NSArray* tags = [self getSubscriptionTags];
+        if (tags != nil && [tags count] > 0) {
+            [dataDic setObject:tags forKey:@"tags"];
         }
     }
 
     NSArray* pianoSegments = [self getSubscriptionPianoSegments];
     if (pianoSegments != nil && [pianoSegments count] > 0) {
         [dataDic setObject:pianoSegments forKey:@"pianoSegments"];
-    }
-
-    NSArray* tags = [self getSubscriptionTags];
-    if (tags != nil && [tags count] > 0) {
-        [dataDic setObject:tags forKey:@"tags"];
     }
 
     NSDictionary* customAttributes = [self getSubscriptionAttributes];
@@ -4855,6 +4858,10 @@ static id isNil(id object) {
 
 - (void)setKeepTargetingDataOnUnsubscribe:(BOOL)keepData {
     keepTargetingDataOnUnsubscribe = keepData;
+}
+
+- (void)setExcludeTopicsAndTagsFromSync:(BOOL)exclude {
+    excludeTopicsAndTagsFromSync = exclude;
 }
 
 - (void)addStoryView:(CPStoryView* _Nullable)storyView {
