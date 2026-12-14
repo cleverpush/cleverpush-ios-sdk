@@ -565,6 +565,10 @@ static CleverPush* singleInstance = nil;
     [self.CPSharedInstance setKeepTargetingDataOnUnsubscribe:keepData];
 }
 
++ (void)setIgnoreTopicsAndTagsOnSync:(BOOL)ignore {
+    [self.CPSharedInstance setIgnoreTopicsAndTagsOnSync:ignore];
+}
+
 + (void)setIncrementBadge:(BOOL)increment {
     [self.CPSharedInstance setIncrementBadge:increment];
 }
