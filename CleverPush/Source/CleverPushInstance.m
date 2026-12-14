@@ -109,7 +109,7 @@ static BOOL ignoreDisabledNotificationPermission = NO;
 static BOOL autoRequestNotificationPermission = YES;
 static BOOL isProvisionalNotificationAuthorizationEnabled = NO;
 static BOOL keepTargetingDataOnUnsubscribe = NO;
-static BOOL ignoreTopicsAndTagsOnSync = NO;
+static BOOL excludeTopicsAndTagsFromSync = NO;
 static BOOL hasCalledSubscribe = NO;
 static BOOL isSessionStartCalled = NO;
 static BOOL confirmAlertShown = NO;
@@ -1964,7 +1964,7 @@ static id isNil(id object) {
           [dataDic setObject:[[[UIDevice currentDevice] identifierForVendor] UUIDString] forKey:@"deviceId"];
         }
 
-    if (!ignoreTopicsAndTagsOnSync) {
+    if (!excludeTopicsAndTagsFromSync) {
         NSArray* topics = [self getSubscriptionTopics];
         if (topics != nil && [topics count] >= 0) {
             [dataDic setObject:topics forKey:@"topics"];
@@ -4860,8 +4860,8 @@ static id isNil(id object) {
     keepTargetingDataOnUnsubscribe = keepData;
 }
 
-- (void)setIgnoreTopicsAndTagsOnSync:(BOOL)ignore {
-    ignoreTopicsAndTagsOnSync = ignore;
+- (void)setExcludeTopicsAndTagsFromSync:(BOOL)exclude {
+    excludeTopicsAndTagsFromSync = exclude;
 }
 
 - (void)addStoryView:(CPStoryView* _Nullable)storyView {

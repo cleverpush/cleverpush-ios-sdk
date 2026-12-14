@@ -172,7 +172,7 @@ extern NSString* _Nullable const CLEVERPUSH_SDK_VERSION;
 + (void)setAutoRequestNotificationPermission:(BOOL)autoRequest;
 + (void)setProvisionalNotificationAuthorizationEnabled:(BOOL)enabled;
 + (void)setKeepTargetingDataOnUnsubscribe:(BOOL)keepData;
-+ (void)setIgnoreTopicsAndTagsOnSync:(BOOL)ignore;
++ (void)setExcludeTopicsAndTagsFromSync:(BOOL)exclude;
 + (void)addChatView:(CPChatView* _Nullable)chatView;
 + (void)showTopicsDialog;
 + (void)showTopicDialogOnNewAdded;
