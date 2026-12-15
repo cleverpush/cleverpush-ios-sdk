@@ -187,25 +187,35 @@ int appBannerPerDayValue = 0;
 }
 
 - (void)evaluateDeepLinkBanners {
-    NSMutableArray *previousIds = [NSMutableArray array];
-    for (CPAppBanner *banner in [self getActiveBanners]) {
-        if (![CPUtils isNullOrEmpty:banner.id]) {
-            [previousIds addObject:banner.id];
+    @synchronized (bannerRequestLock) {
+        NSMutableArray *previousIds = [NSMutableArray array];
+        for (CPAppBanner *banner in [self getActiveBanners]) {
+            if (![CPUtils isNullOrEmpty:banner.id]) {
+                [previousIds addObject:banner.id];
+            }
         }
-    }
 
-    [self createBanners:banners];
+        [self createBanners:banners];
 
-    NSMutableArray<CPAppBanner*> *activeCopy = [[self getActiveBanners] mutableCopy];
-    for (CPAppBanner *banner in activeCopy) {
-        if ([previousIds containsObject:banner.id]) {
-            continue;
+        NSMutableArray<CPAppBanner*> *activeCopy = [[self getActiveBanners] mutableCopy];
+        for (CPAppBanner *banner in activeCopy) {
+            if ([previousIds containsObject:banner.id] && banner.frequency != CPAppBannerFrequencyEveryTrigger) {
+                continue;
+            }
+            if (![self bannerHasDeepLinkCondition:banner]) {
+                continue;
+            }
+            if ([self getBannersDisabled]) {
+                if (pendingBanners == nil) {
+                    pendingBanners = [[NSMutableArray alloc] init];
+                }
+                [pendingBanners addObject:banner];
+                [activeBanners removeObject:banner];
+                continue;
+            }
+            NSTimeInterval delay = [self calculateDelayForBanner:banner];
+            [self scheduleBannerDisplay:banner withDelaySeconds:delay];
         }
-        if (![self bannerHasDeepLinkCondition:banner]) {
-            continue;
-        }
-        NSTimeInterval delay = [self calculateDelayForBanner:banner];
-        [self scheduleBannerDisplay:banner withDelaySeconds:delay];
     }
 }
 
@@ -2272,7 +2282,7 @@ int appBannerPerDayValue = 0;
         existingArray = [[NSMutableArray alloc] init];
     }
 
-    NSString *urlString = url.absoluteString;
+    NSString *urlString = [NSString stringWithFormat:@"%@", [CPUtils removeQueryParametersFromURL:url]];
     BOOL urlExists = NO;
 
     for (NSString *existingURL in existingArray) {

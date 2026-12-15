@@ -112,8 +112,8 @@ static const NSTimeInterval kCPDeepLinkAttributionWindowSeconds = 24.0 * 60.0 * 
 
 + (void)notifyAppBanners:(NSString *)url {
     @try {
-        [CPAppBannerModuleInstance updateBannersForDeepLinkWithURL:[NSURL URLWithString:url]];
         dispatch_async(dispatch_get_main_queue(), ^{
+            [CPAppBannerModuleInstance updateBannersForDeepLinkWithURL:[NSURL URLWithString:url]];
             [CPAppBannerModule evaluateDeepLinkBanners];
         });
     } @catch (NSException *exception) {
