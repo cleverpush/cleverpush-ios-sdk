@@ -211,7 +211,16 @@ int appBannerPerDayValue = 0;
                 if (pendingBanners == nil) {
                     pendingBanners = [[NSMutableArray alloc] init];
                 }
-                [pendingBanners addObject:banner];
+                BOOL alreadyPending = NO;
+                for (CPAppBanner *pendingBanner in pendingBanners) {
+                    if ([pendingBanner.id isEqualToString:banner.id]) {
+                        alreadyPending = YES;
+                        break;
+                    }
+                }
+                if (!alreadyPending) {
+                    [pendingBanners addObject:banner];
+                }
                 [activeBanners removeObject:banner];
                 continue;
             }
