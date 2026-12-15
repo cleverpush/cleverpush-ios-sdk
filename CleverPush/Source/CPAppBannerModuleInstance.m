@@ -199,8 +199,10 @@ int appBannerPerDayValue = 0;
 
         NSMutableArray<CPAppBanner*> *activeCopy = [[self getActiveBanners] mutableCopy];
         for (CPAppBanner *banner in activeCopy) {
-            if ([previousIds containsObject:banner.id] && banner.frequency != CPAppBannerFrequencyEveryTrigger) {
-                continue;
+            if ([previousIds containsObject:banner.id]) {
+                if (banner.frequency != CPAppBannerFrequencyEveryTrigger || ![self isBannerShown:banner.id]) {
+                    continue;
+                }
             }
             if (![self bannerHasDeepLinkCondition:banner]) {
                 continue;
