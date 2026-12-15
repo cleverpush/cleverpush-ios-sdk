@@ -262,6 +262,8 @@ extern NSString* _Nullable const CLEVERPUSH_SDK_VERSION;
 + (void)setHandleUrlFromSceneDelegate:(BOOL)handleFromSceneDelegate;
 + (BOOL)getHandleUrlFromSceneDelegate;
 + (void)captureDeepLinkURL:(NSURL * _Nullable)url;
++ (void)handleDeepLink:(NSURL * _Nullable)url;
++ (void)handleDeepLinkURLString:(NSString * _Nullable)urlString;
 + (void)setConfirmAlertShown;
 + (void)areNotificationsEnabled:(void(^ _Nullable)(BOOL))callback;
 

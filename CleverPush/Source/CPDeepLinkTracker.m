@@ -1,5 +1,7 @@
 #import "CPDeepLinkTracker.h"
 #import "CPDeepLinkAllowlist.h"
+#import "CPAppBannerModule.h"
+#import "CPAppBannerModuleInstance.h"
 #import "CleverPushUserDefaults.h"
 #import "CPUtils.h"
 #import "CPLog.h"
@@ -35,6 +37,7 @@ static const NSTimeInterval kCPDeepLinkAttributionWindowSeconds = 24.0 * 60.0 * 
     }
 
     [self storeNormalizedDeepLinkURLString:normalized];
+    [self notifyAppBanners:normalized];
 }
 
 + (void)captureFromUserActivity:(NSUserActivity *)userActivity {
@@ -96,6 +99,26 @@ static const NSTimeInterval kCPDeepLinkAttributionWindowSeconds = 24.0 * 60.0 * 
         return;
     }
     [self storeNormalizedDeepLinkURLString:normalized];
+}
+
++ (void)handleDeepLinkURLString:(NSString *)urlString {
+    NSString *normalized = [self normalizeDeepLinkURLString:urlString];
+    if (normalized == nil) {
+        return;
+    }
+    [self storeNormalizedDeepLinkURLString:normalized];
+    [self notifyAppBanners:normalized];
+}
+
++ (void)notifyAppBanners:(NSString *)url {
+    @try {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [CPAppBannerModuleInstance updateBannersForDeepLinkWithURL:[NSURL URLWithString:url]];
+            [CPAppBannerModule evaluateDeepLinkBanners];
+        });
+    } @catch (NSException *exception) {
+        [CPLog error:@"DeepLinkTracker: failed to notify app banners about deep link %@", exception];
+    }
 }
 
 + (void)storeNormalizedDeepLinkURLString:(NSString *)normalizedUrl {
