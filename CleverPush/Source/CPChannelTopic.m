@@ -45,6 +45,7 @@
         _createdAt = [CPUtils getLocalDateTimeFromUTC:[json objectForKey:@"createdAt"]];
     }
     
+    self.topicDescription = nil;
     if ([json objectForKey:@"description"] != nil && ![[json objectForKey:@"description"] isKindOfClass:[NSNull class]] && ([[json objectForKey:@"description"] isKindOfClass:[NSString class]]) ) {
         self.topicDescription = [NSString stringWithFormat:@"%@", [json objectForKey:@"description"]];
     }
