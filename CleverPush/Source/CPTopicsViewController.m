@@ -512,11 +512,15 @@ static CGFloat const CPTopicMinimumTitleWidth = 80.0;
         cell.topicHighlighter.hidden = YES;
     }
     [cell updateSeparatorWithTopicHighlighter];
-    cell.titleText.attributedText = nil;
-    cell.titleText.text = [self resolveLocalizedDisplayName:topic];
+    NSString *displayName = [self resolveLocalizedDisplayName:topic];
+    [cell configureTitle:displayName description:topic.topicDescription];
     cell.titleText.tag = 200;
     cell.titleText.backgroundColor = [UIColor clearColor];
-    cell.accessibilityLabel = cell.titleText.text;
+    if (cell.descriptionText.text.length > 0) {
+        cell.accessibilityLabel = [NSString stringWithFormat:@"%@, %@", displayName, cell.descriptionText.text];
+    } else {
+        cell.accessibilityLabel = displayName;
+    }
     [UIView performWithoutAnimation:^{
         [tableView beginUpdates];
         [tableView endUpdates];

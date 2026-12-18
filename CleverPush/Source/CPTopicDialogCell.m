@@ -15,6 +15,12 @@
     [self.titleText setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
     [self.titleText setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
     [self.topicHighlighter setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+
+    self.descriptionText.numberOfLines = 0;
+    self.descriptionText.lineBreakMode = NSLineBreakByWordWrapping;
+    self.descriptionText.adjustsFontSizeToFitWidth = NO;
+    [self.descriptionText setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+    [self.descriptionText setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
     
     if (@available(iOS 26.0, *)) {
         for (NSLayoutConstraint *constraint in self.contentView.constraints) {
@@ -27,6 +33,22 @@
             }
         }
     }
+}
+
+- (void)prepareForReuse {
+    [super prepareForReuse];
+    self.descriptionText.text = nil;
+    self.descriptionText.hidden = YES;
+}
+
+- (void)configureTitle:(NSString *)title description:(NSString *)description {
+    self.titleText.attributedText = nil;
+    self.titleText.text = title ?: @"";
+
+    NSString *trimmedDescription = [description stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    BOOL hasDescription = trimmedDescription.length > 0;
+    self.descriptionText.hidden = !hasDescription;
+    self.descriptionText.text = hasDescription ? trimmedDescription : nil;
 }
 
 - (void)setSelected:(BOOL)selected animated:(BOOL)animated {
