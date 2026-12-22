@@ -1997,6 +1997,9 @@ int appBannerPerDayValue = 0;
                 [dataDic setObject:[customData valueForKey:@"buttonId"] forKey:@"blockId"];
                 dataDic[@"isElementAlreadyClicked"] = @(false);
             }
+            if (![CPUtils isNullOrEmpty:[customData valueForKey:@"screenId"]]) {
+                [dataDic setObject:[customData valueForKey:@"screenId"] forKey:@"screenId"];
+            }
         }
 
         [CPLog info:@"sendBannerEvent: %@ %@", event, dataDic];
