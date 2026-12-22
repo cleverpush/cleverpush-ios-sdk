@@ -7,6 +7,7 @@
 #import "CPLog.h"
 #import "NSDictionary+SafeExpectations.h"
 #import "CPAppBannerViewController.h"
+#import "CPInboxDetailView.h"
 
 static BOOL existanceOfNewTopic = NO;
 static BOOL topicsDialogShowWhenNewAdded = NO;
@@ -734,6 +735,9 @@ NSString * const localeIdentifier = @"en_US_POSIX";
            window.CleverPush.trackClick = function trackClick(ID, properties) {\
                window.webkit.messageHandlers.trackClick.postMessage({ buttonId: ID, properties: properties });\
            };\
+           window.CleverPush.track = function track(id, type, screenId, payload) {\
+               window.webkit.messageHandlers.track.postMessage({ id: id, type: type, screenId: screenId, payload: payload || null });\
+           };\
            window.CleverPush.previousScreen = function previousScreen() {\
                window.webkit.messageHandlers.previousScreen.postMessage(null);\
            };\
@@ -776,7 +780,7 @@ NSString * const localeIdentifier = @"en_US_POSIX";
     return @[@"close", @"subscribe", @"unsubscribe", @"closeBanner", @"trackEvent",
              @"getSubscriptionContext", @"setSubscriptionAttribute", @"getSubscriptionAttribute", @"addSubscriptionTag", @"removeSubscriptionTag",
              @"setSubscriptionTopics", @"addSubscriptionTopic", @"removeSubscriptionTopic",
-             @"showTopicsDialog", @"trackClick", @"openWebView", @"goToScreen", @"nextScreen", @"previousScreen", @"copyToClipboard", @"handleLinkBySystem"];
+             @"showTopicsDialog", @"trackClick", @"track", @"openWebView", @"goToScreen", @"nextScreen", @"previousScreen", @"copyToClipboard", @"handleLinkBySystem"];
 }
 
 + (void)configureWebView:(WKWebView *)webView {
@@ -795,6 +799,83 @@ NSString * const localeIdentifier = @"en_US_POSIX";
         responder = responder.nextResponder;
     }
     return nil;
+}
+
++ (void)invokeBannerActionCallback:(CPAppBannerAction *)action forWebView:(WKWebView *)webView {
+    UIResponder *responder = webView;
+    while (responder != nil) {
+        if ([responder isKindOfClass:[CPAppBannerViewController class]]) {
+            [(CPAppBannerViewController *)responder actionCallback:action];
+            return;
+        }
+        if ([responder isKindOfClass:[CPInboxDetailView class]]) {
+            CPAppBannerActionBlock callback = ((CPInboxDetailView *)responder).actionCallback;
+            if (callback) {
+                callback(action);
+            }
+            return;
+        }
+        responder = responder.nextResponder;
+    }
+}
+
++ (void)handleHTMLTrackMessage:(WKScriptMessage *)message withBanner:(CPAppBanner *)banner {
+    NSDictionary *body = nil;
+    if ([message.body isKindOfClass:[NSDictionary class]]) {
+        body = (NSDictionary *)message.body;
+    }
+    if (body == nil) {
+        [CPLog info:@"Cannot track HTML banner: message body is missing or invalid."];
+        return;
+    }
+
+    NSString *type = [NSString stringWithFormat:@"%@", body[@"type"] ?: @""];
+    NSString *identifier = body[@"id"];
+    if ([identifier isKindOfClass:[NSNull class]]) {
+        identifier = nil;
+    } else if (identifier != nil) {
+        identifier = [NSString stringWithFormat:@"%@", identifier];
+    }
+
+    NSString *screenId = body[@"screenId"];
+    if ([screenId isKindOfClass:[NSNull class]] || [self isNullOrEmpty:[NSString stringWithFormat:@"%@", screenId ?: @""]]) {
+        screenId = nil;
+    } else {
+        screenId = [NSString stringWithFormat:@"%@", screenId];
+    }
+
+    id payload = body[@"payload"];
+    if ([payload isKindOfClass:[NSNull class]]) {
+        payload = nil;
+    }
+
+    if ([type caseInsensitiveCompare:@"click"] == NSOrderedSame) {
+        NSMutableDictionary *actionDict = [NSMutableDictionary dictionary];
+        if ([payload isKindOfClass:[NSDictionary class]]) {
+            [actionDict addEntriesFromDictionary:(NSDictionary *)payload];
+        }
+        actionDict[@"type"] = @"html";
+        actionDict[@"bannerAction"] = @"html";
+
+        CPAppBannerAction *action = [[CPAppBannerAction alloc] initWithJson:actionDict];
+        [self invokeBannerActionCallback:action forWebView:message.webView];
+
+        NSMutableDictionary *customData = [NSMutableDictionary dictionary];
+        if (![self isNullOrEmpty:identifier]) {
+            customData[@"buttonId"] = identifier;
+        }
+        if (![self isNullOrEmpty:screenId]) {
+            customData[@"screenId"] = screenId;
+        }
+        if (banner != nil) {
+            [CPAppBannerModule sendBannerEvent:@"clicked" forBanner:banner forScreen:nil forButtonBlock:nil forImageBlock:nil blockType:nil withCustomData:customData];
+        }
+    } else if ([type caseInsensitiveCompare:@"event"] == NSOrderedSame) {
+        NSDictionary *properties = [payload isKindOfClass:[NSDictionary class]] ? (NSDictionary *)payload : nil;
+        [CleverPush trackEvent:identifier properties:properties];
+    } else {
+        [CPLog info:@"Cannot track HTML banner: type is null or unsupported."];
+    }
 }
 
 + (void)userContentController:(WKUserContentController *)userContentController didReceiveScriptMessage:(WKScriptMessage *)message withBanner:(CPAppBanner *)banner {
@@ -878,6 +959,8 @@ NSString * const localeIdentifier = @"en_US_POSIX";
                 [CleverPush addSubscriptionTopic:message.body];
             } else if ([message.name isEqualToString:@"removeSubscriptionTopic"]) {
                 [CleverPush removeSubscriptionTopic:message.body];
+            } else if ([message.name isEqualToString:@"track"]) {
+                [self handleHTMLTrackMessage:message withBanner:banner];
             } else if ([message.name isEqualToString:@"trackClick"]) {
                 CPAppBannerAction *action;
                 NSMutableDictionary *buttonBlockDic = [[NSMutableDictionary alloc] init];
